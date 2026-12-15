@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Unfollow settings</title><style>
+  body{font:14px system-ui;max-width:560px;margin:32px auto;color:#0f1419}
+  label{display:block;margin:14px 0 4px;font-weight:600} input,textarea{width:100%;box-sizing:border-box;padding:8px;border:1px solid #cfd9de;border-radius:8px;font:inherit}
+  textarea{height:110px} small{color:#536471} button{margin-top:16px;padding:9px 18px;border:0;border-radius:999px;background:#1d9bf0;color:#fff;font-weight:700;cursor:pointer}
+  button.sec{background:#fff;color:#0f1419;border:1px solid #cfd9de} #saved{margin-left:10px;color:#00ba7c}
+</style></head><body>
+  <h1>Unfollow settings</h1>
+  <label>Max unfollows per run <small>(1 to 50, hard limit is 50)</small></label><input id="maxPerRun" type="number" min="1" max="50">
+  <label>Random wait between unfollows, in seconds <small>(min / max, at least 2)</small></label>
+  <div style="display:flex;gap:8px"><input id="minDelaySec" type="number" min="2"><input id="maxDelaySec" type="number" min="2"></div>
+  <label>Daily cap <small>(a run stops early once this many unfollows happened in the last 24 hours)</small></label><input id="dailyCap" type="number" min="1">
+  <label><input id="keepInteracted" type="checkbox" style="width:auto"> Keep people I interacted with recently</label>
+  <div style="display:flex;gap:8px;align-items:center">at least <input id="interactionMin" type="number" min="1" style="width:70px"> times in the last <input id="interactionDays" type="number" min="1" max="30" style="width:70px"> days</div>
+  <small>Counts likes, replies, reposts, quotes and mentions in your Notifications, plus people you replied to, mentioned or quoted. Checked in two background tabs before a run (this can take a few minutes on busy accounts), then cached for 6 hours.</small>
+  <label>Never unfollow <small>(handles, comma or newline separated, @ optional)</small></label><textarea id="whitelist"></textarea>
+  <button id="save">Save</button><span id="saved"></span>
+  <h2 style="margin-top:32px">History</h2>
+  <p id="hist"></p>
+  <button class="sec" id="export">Export unfollowed list (CSV)</button>
+  <button class="sec" id="clear">Clear history</button>
+  <script src="shared.js"></script>
+  <script src="options.js"></script>
+</body></html>
