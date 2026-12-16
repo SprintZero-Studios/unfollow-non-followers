@@ -149,15 +149,12 @@
       state.note = '';
       if (!state.running) return finish('finished');
     }
-    window.scrollTo({ top: 0 });
-    await sleep(1500);
+    // Start from wherever you have scrolled to and only work downwards.
+    const startY = window.scrollY;
+    const aboveStart = (btn) => btn.getBoundingClientRect().bottom + window.scrollY < startY;
 
     const visible = followingButtons();
     log(`Found ${visible.length} Following buttons on screen, ${visible.filter((b) => followsYou(rowOf(b))).length} rows say "Follows you"`, visible[0] ? 'FIRST ROW: ' + snippet(rowOf(visible[0])) : 'MAIN: ' + snippet(document.querySelector('[data-testid="primaryColumn"], main')));
-    if (mode === 'auto' && visible.length >= 8 && !visible.some((b) => followsYou(rowOf(b)))) {
-      state.note = 'Safety stop: none of the rows on screen show "Follows you", so the label may not be readable. Copy the debug log and send it over.';
-      return finish('capped');
-    }
     render();
 
     const target = () => (mode === 'review' ? state.found : state.done);
@@ -172,6 +169,7 @@
         const cell = rowOf(btn);
         const handle = handleOf(cell, btn);
         if (!handle || seen.has(handle)) continue;
+        if (aboveStart(btn)) continue; // rows above where you started are left alone
         seen.add(handle);
         didSomething = true;
 
@@ -210,7 +208,7 @@
     if (!state.note && mode === 'apply') state.note = `Done. Unfollowed ${state.done} of the accounts you ticked.`;
     if (!state.note && target() >= state.limit && mode === 'auto') state.note = `Run limit reached (${state.limit}). Done for this run.`;
     log(`Run ended (${mode}): ${state.done} unfollowed, ${state.found} listed, ${state.checked} checked, ${state.skippedFollowsYou} follow you, ${state.skippedInteracted} kept for interactions. ${state.note}`);
-    if (mode === 'review' && state.running !== null) { finish('finished'); state.status = 'idle'; render(); window.scrollTo({ top: 0 }); return showReview(candidates); }
+    if (mode === 'review') { finish('finished'); state.status = 'idle'; render(); window.scrollTo({ top: startY }); await sleep(1200); return showReview(candidates); }
     finish('finished');
   }
 
