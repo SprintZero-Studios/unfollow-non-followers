@@ -1,21 +1,47 @@
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8"><style>
-  body{font:14px system-ui;margin:0;padding:16px;width:360px;color:#0f1419}
+  body{font:14px system-ui;margin:0;padding:16px;width:380px;color:#0f1419}
   h1{font-size:20px;margin:0 0 4px} p{margin:0 0 12px;color:#536471}
-  .row{display:flex;gap:8px} button{flex:1;border:0;border-radius:999px;padding:10px 0;font-weight:700;cursor:pointer;color:#fff;background:#1d9bf0}
-  button.demo{background:#fff;color:#0f1419;border:1px solid #cfd9de} button.stop{background:#f4212e} button:disabled{opacity:.45;cursor:default}
-  #status{margin-top:12px;padding:10px;border-radius:10px;background:#f7f9f9;min-height:20px;white-space:pre-line}
+  .tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid #eff3f4}
+  .tabs button{flex:1;background:none;color:#536471;border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 0;font-weight:700;cursor:pointer}
+  .tabs button.on{color:#0f1419;border-bottom-color:#1d9bf0}
+  .pane{display:none} .pane.on{display:block}
+  .row{display:flex;gap:8px} .row button{flex:1;border:0;border-radius:999px;padding:10px 0;font-weight:700;cursor:pointer;color:#fff;background:#1d9bf0}
+  .row button.demo{background:#fff;color:#0f1419;border:1px solid #cfd9de} .row button.stop{background:#f4212e} button:disabled{opacity:.45;cursor:default}
+  .status{margin-top:12px;padding:10px;border-radius:10px;background:#f7f9f9;min-height:20px;white-space:pre-line}
+  #fcount{font-size:22px;font-weight:700;margin:12px 0 0}
+  #flog{margin-top:10px;font:12px ui-monospace,monospace;color:#536471;max-height:170px;overflow:auto;white-space:pre-wrap}
+  #shared{margin-top:12px;font-size:12px;color:#536471}
   a{color:#1d9bf0}
 </style></head><body>
-  <h1>Unfollow non-followers</h1>
-  <p>Open your profile, then <b>Following</b>. <b>Review list</b> lets you untick accounts first; <b>Unfollow now</b> runs automatically. Max <span id="max">50</span> per run. <a href="#" id="opts">Settings &amp; whitelist</a></p>
-  <div class="row">
-    <button class="demo" id="review" style="flex:1.3">Review list</button>
-    <button id="go" style="flex:1.7">Unfollow now</button>
-    <button class="stop" id="stop">Stop</button>
+  <div class="tabs"><button data-tab="follow">Follow</button><button data-tab="unfollow">Unfollow</button></div>
+
+  <div class="pane" id="pane-follow">
+    <h1>Follow verified followers</h1>
+    <p>Reads your feed, picks the busiest posts, and follows their authors' verified followers, a few at a time with breaks. Keep the X tab open; it can sit in the background.</p>
+    <div class="row">
+      <button id="fgo">Start</button>
+      <button class="stop" id="fstop">Stop</button>
+    </div>
+    <div id="fcount"></div>
+    <div class="status" id="fstatus">…</div>
+    <div id="flog"></div>
   </div>
-  <div id="status">…</div>
-  <p style="margin-top:10px"><a href="#" id="copylog">Copy debug log of last run</a> <span id="copied" style="color:#00ba7c"></span></p>
+
+  <div class="pane" id="pane-unfollow">
+    <h1>Unfollow non-followers</h1>
+    <p>Open your profile, then <b>Following</b>. <b>Review list</b> lets you untick accounts first; <b>Unfollow now</b> runs automatically. Max <span id="max">50</span> per run.</p>
+    <div class="row">
+      <button class="demo" id="review" style="flex:1.3">Review list</button>
+      <button id="go" style="flex:1.7">Unfollow now</button>
+      <button class="stop" id="stop">Stop</button>
+    </div>
+    <div class="status" id="status">…</div>
+    <p style="margin-top:10px"><a href="#" id="copylog">Copy debug log of last run</a> <span id="copied" style="color:#00ba7c"></span></p>
+  </div>
+
+  <div id="shared"></div>
+  <p style="margin:8px 0 0"><a href="#" id="opts">Settings</a></p>
   <script src="shared.js"></script>
   <script src="popup.js"></script>
 </body></html>

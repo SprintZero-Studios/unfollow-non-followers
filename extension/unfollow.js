@@ -1,4 +1,4 @@
-// Runs on x.com. Does nothing until the popup sends a START message while you are on /<you>/following.
+// The unfollow side. Runs on x.com. Does nothing until the popup sends a START message while you are on /<you>/following.
 (() => {
   if (window.__tufLoaded) return;
   window.__tufLoaded = true;
@@ -124,19 +124,23 @@
     if (state.running) return;
     if (!onFollowingPage()) { state.status = 'error'; state.note = 'Open your profile, then Following, and try again.'; render(); return; }
 
+    if (await followBusy()) { state.status = 'error'; state.note = 'A follow run is going. Stop it in the Follow tab first.'; render(); return; }
+
     const s = await getSettings();
     const whitelist = new Set(s.whitelist.map((h) => h.toLowerCase().replace(/^@/, '')));
     const used24h = await countLast24h();
-    const roomToday = Math.max(0, s.dailyCap - used24h);
+    const actions24h = await actionsLast24h(); // follows count too: one shared daily cap
+    const roomToday = Math.max(0, s.dailyCap - actions24h);
     const pick = mode === 'apply' ? new Set(selected) : null;
 
     Object.assign(state, { running: true, mode, done: 0, found: 0, checked: 0, skippedFollowsYou: 0, skippedInteracted: 0, status: 'running', note: '',
       limit: mode === 'apply' ? Math.min(pick.size, s.maxPerRun, roomToday) : Math.min(s.maxPerRun, mode === 'review' ? s.maxPerRun : roomToday) });
     seen.clear();
     runLog = [];
+    beat();
     const candidates = [];
-    log(`${mode} run started on ${location.pathname}, limit ${state.limit}, ${used24h} unfollowed in last 24h`);
-    if (mode !== 'review' && state.limit === 0) { state.note = roomToday === 0 ? `Daily cap reached (${used24h} in the last 24h). Try again later.` : 'Nothing selected.'; return finish('capped'); }
+    log(`${mode} run started on ${location.pathname}, limit ${state.limit}, ${used24h} unfollowed and ${actions24h - used24h} followed in last 24h`);
+    if (mode !== 'review' && state.limit === 0) { state.note = roomToday === 0 ? `Daily cap reached (${actions24h} follows + unfollows in the last 24h, cap ${s.dailyCap}). Try again later.` : 'Nothing selected.'; return finish('capped'); }
 
     // Who you interacted with recently (cached for 6 hours).
     let interacted = {};
@@ -194,7 +198,7 @@
         if (r === 'limited') { state.note = 'X showed a limit warning. Stopped. Wait a few hours.'; state.running = false; break; }
         if (r) { state.done++; pick?.delete(handle); render(); }
         if (pick && pick.size === 0) break;
-        if (state.running && target() < state.limit) await pause(rand(s.minDelaySec, s.maxDelaySec) * 1000);
+        if (state.running && target() < state.limit) await pause(rand(s.unfollowMinDelaySec, s.unfollowMaxDelaySec) * 1000);
       }
 
       if (!state.running || target() >= state.limit || (pick && pick.size === 0)) break;
@@ -250,16 +254,25 @@
     update();
   }
 
+  // Tells the follow side an unfollow run is going, so the two never run at once.
+  function beat() {
+    if (!state.running) return;
+    chrome.storage.local.set({ unfollowBeat: Date.now() });
+    setTimeout(beat, 10000);
+  }
+
   function finish(status) {
     state.running = false;
+    chrome.storage.local.set({ unfollowBeat: 0 });
     state.status = status;
     render();
     setTimeout(() => { if (!state.running) { state.status = 'idle'; render(); } }, 20000);
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-    if (msg.type === 'START') run(msg.mode === 'review' ? 'review' : 'auto');
-    if (msg.type === 'STOP') { if (state.running) { state.running = false; state.note = 'Stopped by you.'; } }
+    if (!/^UNFOLLOW_/.test(msg?.type || '')) return false; // the follow side's messages
+    if (msg.type === 'UNFOLLOW_START') run(msg.mode === 'review' ? 'review' : 'auto');
+    if (msg.type === 'UNFOLLOW_STOP') { if (state.running) { state.running = false; state.note = 'Stopped by you.'; } }
     reply({ ...state, onFollowingPage: onFollowingPage(), version: chrome.runtime.getManifest().version });
     return false;
   });
